@@ -276,3 +276,6 @@ Focus areas for the time being:
 - [@Ro-M](https://github.com/Ro-M) thanks for checking my README.md
 - [@Trzyipolkostkicukru](https://github.com/Trzyipolkostkicukru) thanks for your advice on `@propertyWrappers` and for finding typos.
 
+### Release reflection metadata
+
+Swift 6.2 and later support the optional `OmitReflectionMetadata` package trait. Pass `traits: ["OmitReflectionMetadata"]` on the package dependency to omit the stored-property and enum-case metadata used by `Mirror` in release builds.
