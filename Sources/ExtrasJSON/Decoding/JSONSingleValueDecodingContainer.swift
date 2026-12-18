@@ -106,12 +106,12 @@ extension JSONSingleValueDecodingContainter {
         return integer
     }
 
-    @inline(__always) private func decodeLosslessStringConvertible<T: LosslessStringConvertible>() throws -> T {
+    @inline(__always) private func decodeLosslessStringConvertible<T: LosslessStringConvertible & BinaryFloatingPoint>() throws -> T {
         guard case .number(let number) = self.value else {
             throw self.createTypeMismatchError(type: T.self, value: self.value)
         }
 
-        guard let floatingPoint = T(number) else {
+        guard let floatingPoint = T(number), floatingPoint.isFinite else {
             throw DecodingError.dataCorruptedError(
                 in: self,
                 debugDescription: "Parsed JSON number <\(number)> does not fit in \(T.self)."

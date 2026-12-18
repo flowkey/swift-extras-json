@@ -13,8 +13,5 @@ var package = Package(
         .testTarget(name: "ExtrasJSONTests", dependencies: [
             .byName(name: "ExtrasJSON"),
         ]),
-        .testTarget(name: "LearningTests", dependencies: [
-            .byName(name: "ExtrasJSON"),
-        ]),
     ]
 )

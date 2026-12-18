@@ -46,62 +46,17 @@
 
     @inlinable mutating func readUTF8StringTillNextUnescapedQuote() throws(JSONError) -> String {
         precondition(self.value == UInt8(ascii: "\""), "Expected to have read a quote character last")
-        var stringStartIndex = self.index + 1
-        var output: String?
-
-        while let (byte, index) = read() {
-            switch byte {
-            case UInt8(ascii: "\""):
-                guard var result = output else {
-                    // if we don't have an output string we create a new string
-                    return self.makeStringFast(self.array[stringStartIndex ..< index])
-                }
-                // if we have an output string we append
-                result += self.makeStringFast(self.array[stringStartIndex ..< index])
-                return result
-
-            case 0 ... 31:
-                // All Unicode characters may be placed within the
-                // quotation marks, except for the characters that must be escaped:
-                // quotation mark, reverse solidus, and the control characters (U+0000
-                // through U+001F).
-                var string = output ?? ""
-                string += self.makeStringFast(self.array[stringStartIndex ... index])
-                throw .unescapedControlCharacterInString(ascii: byte, in: string, index: index)
-
-            case UInt8(ascii: "\\"):
-                if output != nil {
-                    output! += self.makeStringFast(self.array[stringStartIndex ..< index])
-                } else {
-                    output = self.makeStringFast(self.array[stringStartIndex ..< index])
-                }
-
-                do {
-                    let (escaped, newIndex) = try parseEscapeSequence()
-                    output! += escaped
-                    stringStartIndex = newIndex + 1
-                } catch (let error) {
-                    output! += makeStringFast(array[index ... self.index])
-                    switch error {
-                    case let .unexpectedEscapedCharacter(ascii, failureIndex):
-                        throw .unexpectedEscapedCharacter(ascii: ascii, in: output!, index: failureIndex)
-                    case let .expectedLowSurrogateUTF8SequenceAfterHighSurrogate(failureIndex):
-                        throw .expectedLowSurrogateUTF8SequenceAfterHighSurrogate(in: output!, index: failureIndex)
-                    case let .couldNotCreateUnicodeScalarFromUInt32(failureIndex, unicodeScalarValue):
-                        throw .couldNotCreateUnicodeScalarFromUInt32(
-                            in: output!, index: failureIndex, unicodeScalarValue: unicodeScalarValue
-                        )
-                    case let .jsonError(jsonError):
-                        throw jsonError
-                    }
-                }
-
-            default:
-                continue
-            }
+        // A string without escapes is made straight from the document's bytes.
+        let start = self.index + 1
+        let position = self.indexOfQuoteBackslashOrControlCharacter(from: start)
+        if position < self.count && self.array[position] == UInt8(ascii: "\"") {
+            self.index = position
+            return self.makeStringFast(self.array[start..<position])
         }
 
-        throw .unexpectedEndOfFile
+        var bytes: [UInt8] = []
+        try readUnescapedBytesTillNextUnescapedQuote(into: &bytes)
+        return self.makeStringFast(bytes)
     }
 
     // can be removed as soon https://bugs.swift.org/browse/SR-12126 and

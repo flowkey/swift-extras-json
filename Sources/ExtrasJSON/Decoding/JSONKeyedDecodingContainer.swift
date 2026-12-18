@@ -169,7 +169,7 @@ extension JSONKeyedDecodingContainer {
         return integer
     }
 
-    @inline(__always) private func decodeLosslessStringConvertible<T: LosslessStringConvertible>(
+    @inline(__always) private func decodeLosslessStringConvertible<T: LosslessStringConvertible & BinaryFloatingPoint>(
         key: Self.Key) throws -> T
     {
         let value = try getValue(forKey: key)
@@ -178,7 +178,7 @@ extension JSONKeyedDecodingContainer {
             throw self.createTypeMismatchError(type: T.self, forKey: key, value: value)
         }
 
-        guard let floatingPoint = T(number) else {
+        guard let floatingPoint = T(number), floatingPoint.isFinite else {
             throw DecodingError.dataCorruptedError(
                 forKey: key,
                 in: self,
