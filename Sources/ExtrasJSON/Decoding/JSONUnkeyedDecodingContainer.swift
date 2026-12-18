@@ -190,13 +190,13 @@ extension JSONUnkeyedDecodingContainer {
         return integer
     }
 
-    @inline(__always) private mutating func decodeBinaryFloatingPoint<T: LosslessStringConvertible>() throws -> T {
+    @inline(__always) private mutating func decodeBinaryFloatingPoint<T: LosslessStringConvertible & BinaryFloatingPoint>() throws -> T {
         let value = try self.getNextValue(ofType: T.self)
         guard case .number(let number) = value else {
             throw self.createTypeMismatchError(type: T.self, value: value)
         }
 
-        guard let float = T(number) else {
+        guard let float = T(number), float.isFinite else {
             throw DecodingError.dataCorruptedError(in: self,
                                                    debugDescription: "Parsed JSON number <\(number)> does not fit in \(T.self).")
         }
